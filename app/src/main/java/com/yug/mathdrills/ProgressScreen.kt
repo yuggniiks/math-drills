@@ -59,7 +59,7 @@ fun ProgressScreen(db: Db, user: User, op: Op, onOp: (Op) -> Unit, onBack: () ->
             chart.forEach { s ->
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("${s.correct}", fontSize = 10.sp)
-                    Box(Modifier.fillMaxWidth().fillMaxHeight((s.correct.toFloat() / best.coerceAtLeast(1)).coerceIn(0.02f, 0.85f)).background(Color(0xFF3D5AFE)))
+                    Box(Modifier.fillMaxWidth().fillMaxHeight((0.85f * s.correct / best.coerceAtLeast(1)).coerceAtLeast(0.02f)).background(Color(0xFF3D5AFE)))
                 }
             }
         }
