@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -104,26 +106,41 @@ fun DrillScreen(op: Op, onQuit: () -> Unit, onFinished: (startedAt: Long, durati
         }
         LinearProgressIndicator(progress = { remaining.toFloat() / DRILL_MS }, modifier = Modifier.fillMaxWidth().height(8.dp))
 
-        Spacer(Modifier.weight(1f))
-        Text(fact.text, fontSize = 72.sp, fontWeight = FontWeight.Bold)
-        Box(
-            Modifier.padding(top = 8.dp).background(Color.White, RoundedCornerShape(12.dp)).padding(horizontal = 40.dp, vertical = 4.dp),
-        ) { Text(input.ifEmpty { "?" }, fontSize = 60.sp, color = if (input.isEmpty()) Color.LightGray else Color.Black) }
-        Text(feedback?.first ?: " ", fontSize = 22.sp, color = if (feedback?.second == true) Green else Red, modifier = Modifier.padding(top = 8.dp))
-        Spacer(Modifier.weight(1f))
+        val question: @Composable () -> Unit = {
+            Text(fact.text, fontSize = 72.sp, fontWeight = FontWeight.Bold)
+            Box(
+                Modifier.padding(top = 8.dp).background(Color.White, RoundedCornerShape(12.dp)).padding(horizontal = 40.dp, vertical = 4.dp),
+            ) { Text(input.ifEmpty { "?" }, fontSize = 60.sp, color = if (input.isEmpty()) Color.LightGray else Color.Black) }
+            Text(feedback?.first ?: " ", fontSize = 22.sp, color = if (feedback?.second == true) Green else Red, modifier = Modifier.padding(top = 8.dp))
+        }
+        val keypad: @Composable (Modifier) -> Unit = { m ->
+            Keypad(
+                modifier = m,
+                onDigit = { d -> if (input.length < 3) input = (input + d).trimStart('0').ifEmpty { "0" } },
+                onBack = { input = input.dropLast(1) },
+                onGo = { submit() },
+            )
+        }
 
-        Keypad(
-            onDigit = { d -> if (input.length < 3) input = (input + d).trimStart('0').ifEmpty { "0" } },
-            onBack = { input = input.dropLast(1) },
-            onGo = { submit() },
-        )
+        if (isLandscape()) {
+            // Tablet: question on the left, keypad on the right.
+            Row(Modifier.fillMaxWidth().weight(1f).padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { question() }
+                keypad(Modifier.weight(1f).widthIn(max = 480.dp))
+            }
+        } else {
+            Spacer(Modifier.weight(1f))
+            question()
+            Spacer(Modifier.weight(1f))
+            keypad(Modifier)
+        }
     }
 }
 
 @Composable
-private fun Keypad(onDigit: (Char) -> Unit, onBack: () -> Unit, onGo: () -> Unit) {
+private fun Keypad(modifier: Modifier, onDigit: (Char) -> Unit, onBack: () -> Unit, onGo: () -> Unit) {
     val rows = listOf("123", "456", "789")
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { r ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 r.forEach { c -> Key(c.toString(), Modifier.weight(1f)) { onDigit(c) } }
@@ -146,3 +163,6 @@ private fun Key(label: String, modifier: Modifier, color: Color = MaterialTheme.
         colors = ButtonDefaults.buttonColors(containerColor = color),
     ) { Text(label, fontSize = 32.sp) }
 }
+
+@Composable
+fun isLandscape(): Boolean = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
