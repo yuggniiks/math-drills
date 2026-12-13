@@ -18,20 +18,19 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build debug APK
+      - name: Build APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk math-drills.apk
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk MathDrills.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: math-drills-apk
-          path: math-drills.apk
-      - name: Publish to "latest" release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest math-drills.apk \
-            --title "Latest build" \
-            --notes "Debug APK built from ${GITHUB_SHA::7}. Download math-drills.apk on the phone and open it to install."
+          name: MathDrills-apk
+          path: MathDrills.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: Math Drills 0.1.${{ github.run_number }}
+          files: MathDrills.apk
+          make_latest: true

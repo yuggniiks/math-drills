@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+
 android {
     namespace = "com.yug.mathdrills"
     compileSdk = 35
@@ -12,11 +14,24 @@ android {
         applicationId = "com.yug.mathdrills"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = buildNumber
+        versionName = "0.1.$buildNumber"
+    }
+    // One fixed key so every new APK installs over the previous one and keeps scores.
+    signingConfigs {
+        create("shared") {
+            storeFile = file("../keystore/mathdrills.jks")
+            storePassword = "mathdrills"
+            keyAlias = "mathdrills"
+            keyPassword = "mathdrills"
+        }
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("shared")
+        }
+        debug { signingConfig = signingConfigs.getByName("shared") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
